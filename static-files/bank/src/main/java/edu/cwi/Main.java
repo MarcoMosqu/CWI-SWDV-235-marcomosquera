@@ -11,6 +11,7 @@ public class Main {
     public static void main(String[] args) {
 
         TransactionController controller = new TransactionController();
+        UsersController usersController = new UsersController();
 
         var app = Javalin.create(config -> {
 
@@ -55,6 +56,12 @@ public class Main {
                 // Account
                 path("/account", List.of(AppRole.CUSTOMER), () -> {
                     get(AccountController::renderAccount);
+                });
+
+                // User
+                path("/users", List.of(AppRole.ADMIN), () -> {
+                    crud("/{id}", usersController);
+                    
                 });
 
                 // Transactions
