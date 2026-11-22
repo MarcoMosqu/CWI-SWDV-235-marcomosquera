@@ -1,80 +1,40 @@
-<%-- Java imports --%>
-@import java.util.Map
+@import java.util.List
+@import edu.cwi.data.Transaction
 
-<%-- Parameters --%>
-@param Map<String, String> transactions
+@param List<Transaction> transactions
 
-<div class="container py-5">
-    <div class="row justify-content-center">
-        <div class="col-md-8">
+<div class="list-group">
 
-            <div class="card shadow-sm">
-                <div class="card-body p-4">
+    @for(Transaction transaction : transactions)
 
-                    <h1 class="text-center mb-4">My Bank</h1>
+        <div class="list-group-item">
 
-                    <h2 class="h4 mb-3">Transactions</h2>
+            <div class="d-flex justify-content-between">
 
-                    <ul class="list-group mb-4">
+                <strong>${transaction.getDescription()}</strong>
 
-                        <%-- Loop through the transactions map --%>
-                        @for(var entry : transactions.entrySet())
+                <span>
+                    ${transaction.getAmount()}
+                </span>
 
-                            <li class="list-group-item d-flex justify-content-between align-items-center">
-
-                                <div>
-                                    <strong>Transaction ${entry.getKey()}</strong>
-                                    <p class="text-muted mb-0">
-                                        ${entry.getValue()}
-                                    </p>
-                                </div>
-
-                                <div class="d-flex gap-2">
-
-                                    <!-- View -->
-                                    <a href="/transactions/${entry.getKey()}"
-                                       class="btn btn-outline-primary btn-sm">
-                                        View
-                                    </a>
-
-                                    <!-- Edit -->
-                                    <a href="/transactions/${entry.getKey()}/edit"
-                                       class="btn btn-outline-warning btn-sm">
-                                        Edit
-                                    </a>
-
-                                    <!-- Delete -->
-                                    <form action="/transactions/${entry.getKey()}/delete"
-                                          method="POST">
-
-                                        <button type="submit"
-                                                class="btn btn-outline-danger btn-sm">
-                                            Delete
-                                        </button>
-
-                                    </form>
-
-                                </div>
-
-                            </li>
-
-                        @else
-                            <li class="list-group-item text-muted text-center">
-                                You have no transactions to display.
-                            </li>
-                        @endfor
-
-                    </ul>
-
-                    <!-- Create button at the bottom -->
-                    <a href="/transactions/new"
-                       class="btn btn-primary w-100">
-                        Create Transaction
-                    </a>
-
-                </div>
             </div>
 
+            <small class="text-muted">
+                ${transaction.getTransactionType()}
+                |
+                ${transaction.getCreatedAt().format(
+               java.time.format.DateTimeFormatter.ofPattern("MMM dd, yyyy HH:mm")
+               )}
+            </small>
+
         </div>
-    </div>
+
+    @else
+
+        <p class="text-muted">
+            No transactions available yet.
+        </p>
+
+    @endfor
+
 </div>

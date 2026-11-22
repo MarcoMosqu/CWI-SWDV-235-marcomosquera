@@ -1,37 +1,39 @@
-<%-- Parameters --%>
-@param String name
-@param String balance
 
-<div class="container py-5">
-    <div class="row justify-content-center">
-        <div class="col-md-8">
+@import java.util.List
+@import edu.cwi.data.Account
 
-            <div class="card shadow-sm">
-                <div class="card-body p-4">
+@param List<Account> accounts
 
-                    <h1 class="text-center mb-4">My Bank</h1>
+<div class="d-flex flex-column gap-3">
 
-                    <h2 class="h4 mb-4">Account Information</h2>
+    @for(Account account : accounts)
 
-                    <div class="list-group mb-4">
+        <div class="border rounded-3 p-3">
 
-                        <div class="list-group-item">
-                            <strong>Name:</strong>
-                            <span class="text-muted">${name}</span>
-                        </div>
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <strong>${account.getAccountType()}</strong>
 
-                        <div class="list-group-item">
-                            <strong>Balance:</strong>
-                            <span class="text-success fw-bold">$${balance}</span>
-                        </div>
-
-                    </div>
-
-                    
-
-                </div>
+                <span class="badge bg-primary-subtle text-primary">
+                    Active
+                </span>
             </div>
 
+            <p class="text-muted small mb-1">
+                Account #${account.getAccountId()}
+            </p>
+
+            <h3 class="mb-0">
+                ${String.format("$%,.2f", account.getBalance())}
+            </h3>
+
         </div>
-    </div>
+
+    @else
+
+        <p class="text-muted">
+            You don't have any accounts yet.
+        </p>
+
+    @endfor
+
 </div>

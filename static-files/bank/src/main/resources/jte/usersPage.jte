@@ -17,11 +17,19 @@
 <div class="container mt-5">
 
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2>${title}</h2>
+    <h2>${title}</h2>
+
+    <div class="d-flex gap-2">
 
         <a href="/admin/users/new" class="btn btn-primary">
             Create User
         </a>
+
+        <a href="/logout" class="btn btn-primary" >
+                        Logout
+                    </a>
+
+    </div>
     </div>
 
     <table class="table table-striped table-hover">

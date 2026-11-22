@@ -2,6 +2,7 @@ package edu.cwi;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -128,9 +129,11 @@ public class UsersController implements CrudHandler {
             User user = mapper.getByUsername(username);
 
             if (user != null) {
+                
                 if (BCrypt.checkpw(password, user.getPassword())) {
                     return user;
                 }
+                
             }
 
             return null;
@@ -152,5 +155,13 @@ public class UsersController implements CrudHandler {
                             "title", "User Management",
                             "users", users));
         }
+    }
+    public static void showCreateForm(Context ctx) {
+
+        Map<String, Object> model = new HashMap<>();
+
+        model.put("title", "Create New User");
+
+        ctx.render("jte/partials/newUserForm.jte", model);
     }
 }

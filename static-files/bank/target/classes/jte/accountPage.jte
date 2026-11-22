@@ -1,14 +1,13 @@
-<%-- Java imports --%>
-@import java.util.Map
+@import java.util.List
+@import edu.cwi.data.Account
+@import edu.cwi.data.Transaction
 
-<%-- Parameters --%>
 @param String title
-@param String name
-@param String balance
-@param Map<String, String> transactions
+@param List<Account> accounts
+@param List<Transaction> transactions
 
 @template.jte.accountLayout(
     title = title,
-    account = @`@template.jte.partials.userAccount(name, balance)`,
+    account = @`@template.jte.partials.userAccount(accounts)`,
     detail = @`@template.jte.partials.transactionsList(transactions)`
 )

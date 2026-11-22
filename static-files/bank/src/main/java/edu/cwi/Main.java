@@ -56,10 +56,14 @@ public class Main {
                 // Account
                 path("/account", List.of(AppRole.CUSTOMER), () -> {
                     get(AccountController::renderAccount);
+                    get("/{accountId}/transactions", AccountController::renderTransactions);
+                    
                 });
 
                 // User
-                path("/users", List.of(AppRole.ADMIN), () -> {
+                path("/admin", List.of(AppRole.ADMIN), () -> {
+                    get(UsersController::renderUsers);
+                    get("/users/new", UsersController::showCreateForm);
                     crud("/{id}", usersController);
                     
                 });

@@ -1,9 +1,10 @@
-
 <%-- Java imports --%>
-@import java.util.Map
+@import java.util.List
+@import edu.cwi.data.Transaction
 
 <%-- Parameters --%>
-@param Map<String, String> transactions
+@param List<Transaction> transactions
+
 
 <!doctype html>
 <html lang="en">
@@ -32,41 +33,41 @@
                         <ul class="list-group mb-4">
 
                             <%-- Loop through transactions --%>
-                            @for(var entry : transactions.entrySet())
 
-                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                            @for(Transaction transaction : transactions)
 
-                                    <div>
-                                        <strong>Transaction ${entry.getKey()}</strong>
-                                        <p class="text-muted mb-0">
-                                            ${entry.getValue()}
-                                        </p>
-                                    </div>
+                                <li class="list-group-item">
 
-                                    <div class="d-flex gap-2">
+                                    <div class="d-flex justify-content-between align-items-center">
 
-                                        <!-- View -->
-                                        <a href="/transactions/${entry.getKey()}"
-                                           class="btn btn-outline-primary btn-sm">
-                                            View
-                                        </a>
+                                        <!-- Transaction information -->
+                                        <div>
 
-                                        <!-- Edit -->
-                                        <a href="/transactions/${entry.getKey()}/edit"
-                                           class="btn btn-outline-warning btn-sm">
-                                            Edit
-                                        </a>
+                                            <div class="mb-1">
+                                                <strong>
+                                                    Transaction #${transaction.getTransactionId()}
+                                                </strong>
 
-                                        <!-- Delete -->
-                                        <form action="/transactions/${entry.getKey()}/delete"
-                                              method="POST">
+                                                <span class="badge bg-light text-dark ms-2">
+                                                    ${transaction.getTransactionType()}
+                                                </span>
+                                            </div>
 
-                                            <button type="submit"
-                                                    class="btn btn-outline-danger btn-sm">
-                                                Delete
-                                            </button>
+                                            <p class="text-muted mb-1">
+                                                ${transaction.getDescription()}
+                                            </p>
 
-                                        </form>
+                                            
+
+                                        </div>
+
+                                        <!-- View button -->
+                                        <div>
+                                            <a href="/transactions/${transaction.getTransactionId()}"
+                                               class="btn btn-outline-primary btn-sm">
+                                                View
+                                            </a>
+                                        </div>
 
                                     </div>
 
@@ -76,11 +77,12 @@
 
                         </ul>
 
-                        <!-- Create button at the bottom -->
-                        <a href="/transactions/new"
-                           class="btn btn-primary w-100">
-                            Create Transaction
-                        </a>
+                        <!-- Go Back button -->
+                        <div>
+                             <a href="/account" class="btn btn-outline-secondary w-100"">
+                                Go to Accounts
+                             </a>
+                        </div>
 
                     </div>
                 </div>
