@@ -2,7 +2,21 @@ package edu.cwi;
 
 import io.javalin.apibuilder.CrudHandler;
 import io.javalin.http.Context;
+import io.javalin.http.UnauthorizedResponse;
+
 import java.util.concurrent.ConcurrentHashMap;
+
+import org.apache.ibatis.session.SqlSession;
+
+import edu.cwi.data.Account;
+import edu.cwi.data.Transaction;
+import edu.cwi.data.AccountMapper;
+import edu.cwi.data.MyBatisConfig;
+import edu.cwi.data.TransactionMapper;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Map;
 import static j2html.TagCreator.*;
 
@@ -15,7 +29,8 @@ public class TransactionController implements CrudHandler {
                 this.transactions.put("1", "Transaction 1");
                 this.transactions.put("2", "Transaction 2");
                 // Initialize the UserAccount object
-                this.account = new UserAccount("94f6901f-cd0f-4c90-81dc-3601a071c077", "Alice Jones", AppRole.CUSTOMER, 750.00, Map.of("1", "Deposited $750.00"));
+                this.account = new UserAccount("94f6901f-cd0f-4c90-81dc-3601a071c077", "Alice Jones", AppRole.CUSTOMER,
+                                750.00, Map.of("1", "Deposited $750.00"));
         }
 
         @Override
@@ -47,28 +62,93 @@ public class TransactionController implements CrudHandler {
         @Override
         public void create(Context ctx) {
 
-                String description = ctx.formParam("description");
+                try (SqlSession session = MyBatisConfig.getSqlSessionFactory().openSession()) {
 
-                int nextId = 1;
+                        AccountMapper accountMapper = session.getMapper(AccountMapper.class);
 
-                for (String existingId : transactions.keySet()) {
-                        int currentId = Integer.parseInt(existingId);
+                        TransactionMapper transactionMapper = session.getMapper(TransactionMapper.class);
 
-                        if (currentId >= nextId) {
-                                nextId = currentId + 1;
+                        // Get logged-in user
+                        Integer userId = ctx.cookieStore().get("user-id");
+
+                        if (userId == null) {
+                                throw new UnauthorizedResponse();
                         }
+
+                        // Find user's account
+                        List<Account> accounts = accountMapper.getByUserId(userId);
+
+                        if (accounts.isEmpty()) {
+                                ctx.status(404).result("Account not found");
+                                return;
+                        }
+
+                        Account account = accounts.get(0);
+
+                        // Get form information
+                        String type = ctx.formParam("transactionType");
+                        String description = ctx.formParam("description");
+
+                        BigDecimal amount = new BigDecimal(ctx.formParam("amount"));
+
+                        if (amount.compareTo(BigDecimal.ZERO) <= 0) {
+                                ctx.status(400).result("Amount must be greater than zero");
+                                return;
+                        }
+
+                        // Convert String into enum
+                        Transaction.TransactionType transactionType = Transaction.TransactionType.valueOf(type);
+
+                        // Create transaction object
+                        Transaction transaction = new Transaction(
+                                        0,
+                                        account.getAccountId(),
+                                        transactionType,
+                                        amount,
+                                        description,
+                                        LocalDateTime.now());
+
+                        // Update account balance
+                        int updatedRows;
+
+                        switch (transactionType) {
+
+                                case DEPOSIT:
+                                        updatedRows = accountMapper.deposit(
+                                                        account.getAccountId(), amount);
+                                        break;
+
+                                case WITHDRAWAL:
+                                        updatedRows = accountMapper.withdraw(
+                                                        account.getAccountId(), amount);
+                                        break;
+
+                                default:
+                                        ctx.status(400).result(
+                                                        "This transaction type is not supported yet");
+                                        return;
+                        }
+
+                        // Check if balance was updated
+                        if (updatedRows == 0) {
+                                ctx.status(400).result(
+                                                "Insufficient funds or account not found");
+                                return;
+                        }
+
+                        // Insert transaction
+                        transactionMapper.insert(transaction);
+
+                        // Save both database operations
+                        session.commit();
+
+                        // Return to dashboard
+                        ctx.redirect("/account");
+
+                } catch (Exception e) {
+                        e.printStackTrace();
+                        ctx.status(500).result("Unable to process transaction");
                 }
-
-                String id = String.valueOf(nextId);
-
-                transactions.put(id, description);
-
-                ctx.render("jte/accountPage.jte",
-                                Map.of(
-                                                "title", "Account Transactions",
-                                                "name", account.name(),
-                                                "balance", account.formatBalance(),
-                                                "transactions", account.transactions()));
         }
 
         @Override
@@ -165,40 +245,89 @@ public class TransactionController implements CrudHandler {
                                                                                                                                 .with(
                                                                                                                                                 div().withClass("card shadow-sm")
                                                                                                                                                                 .with(
-                                                                                                                                                                                div().withClass(
-                                                                                                                                                                                                "card-body p-4"),
+                                                                                                                                                                                div().withClass("card-body p-4"),
+
                                                                                                                                                                                 h2("Create Transaction")
                                                                                                                                                                                                 .withClass("mb-4"),
+
                                                                                                                                                                                 form()
-                                                                                                                                                                                                .withAction(
-                                                                                                                                                                                                                "/transactions")
+                                                                                                                                                                                                .withAction("/transactions")
                                                                                                                                                                                                 .withMethod("post")
                                                                                                                                                                                                 .with(
-                                                                                                                                                                                                                label("Description")
-                                                                                                                                                                                                                                .withFor(
-                                                                                                                                                                                                                                                "description")
-                                                                                                                                                                                                                                .withClass(
-                                                                                                                                                                                                                                                "form-label"),
+
+                                                                                                                                                                                                                // Transaction
+                                                                                                                                                                                                                // Type
+                                                                                                                                                                                                                label("Transaction Type")
+                                                                                                                                                                                                                                .withFor("transactionType")
+                                                                                                                                                                                                                                .withClass("form-label"),
+
+                                                                                                                                                                                                                select()
+                                                                                                                                                                                                                                .withName("transactionType")
+                                                                                                                                                                                                                                .withId("transactionType")
+                                                                                                                                                                                                                                .withClass("form-select mb-3")
+                                                                                                                                                                                                                                .attr("required",
+                                                                                                                                                                                                                                                "required")
+                                                                                                                                                                                                                                .with(
+                                                                                                                                                                                                                                                option("Select transaction type")
+                                                                                                                                                                                                                                                                .withValue("")
+                                                                                                                                                                                                                                                                .attr("disabled",
+                                                                                                                                                                                                                                                                                "disabled")
+                                                                                                                                                                                                                                                                .attr("selected",
+                                                                                                                                                                                                                                                                                "selected"),
+
+                                                                                                                                                                                                                                                option("Deposit")
+                                                                                                                                                                                                                                                                .withValue("DEPOSIT"),
+
+                                                                                                                                                                                                                                                option("Withdrawal")
+                                                                                                                                                                                                                                                                .withValue("WITHDRAWAL"),
+
+                                                                                                                                                                                                                                                option("Transfer In")
+                                                                                                                                                                                                                                                                .withValue("TRANSFER_IN"),
+
+                                                                                                                                                                                                                                                option("Transfer Out")
+                                                                                                                                                                                                                                                                .withValue("TRANSFER_OUT")),
+
+                                                                                                                                                                                                                // Amount
+                                                                                                                                                                                                                label("Amount")
+                                                                                                                                                                                                                                .withFor("amount")
+                                                                                                                                                                                                                                .withClass("form-label"),
+
                                                                                                                                                                                                                 input()
-                                                                                                                                                                                                                                .withType(
-                                                                                                                                                                                                                                                "text")
-                                                                                                                                                                                                                                .withName(
-                                                                                                                                                                                                                                                "description")
-                                                                                                                                                                                                                                .withId("description")
-                                                                                                                                                                                                                                .withClass(
-                                                                                                                                                                                                                                                "form-control mb-3")
+                                                                                                                                                                                                                                .withType("number")
+                                                                                                                                                                                                                                .withName("amount")
+                                                                                                                                                                                                                                .withId("amount")
+                                                                                                                                                                                                                                .withClass("form-control mb-3")
+                                                                                                                                                                                                                                .attr("step", "0.01")
+                                                                                                                                                                                                                                .attr("min", "0.01")
                                                                                                                                                                                                                                 .attr("required",
                                                                                                                                                                                                                                                 "required"),
+
+                                                                                                                                                                                                                // Description
+                                                                                                                                                                                                                label("Description")
+                                                                                                                                                                                                                                .withFor("description")
+                                                                                                                                                                                                                                .withClass("form-label"),
+
+                                                                                                                                                                                                                input()
+                                                                                                                                                                                                                                .withType("text")
+                                                                                                                                                                                                                                .withName("description")
+                                                                                                                                                                                                                                .withId("description")
+                                                                                                                                                                                                                                .withClass("form-control mb-4")
+                                                                                                                                                                                                                                .attr("placeholder",
+                                                                                                                                                                                                                                                "Enter a description")
+                                                                                                                                                                                                                                .attr("required",
+                                                                                                                                                                                                                                                "required"),
+
+                                                                                                                                                                                                                // Submit
+                                                                                                                                                                                                                // button
                                                                                                                                                                                                                 button("Create Transaction")
-                                                                                                                                                                                                                                .withType(
-                                                                                                                                                                                                                                                "submit")
-                                                                                                                                                                                                                                .withClass(
-                                                                                                                                                                                                                                                "btn btn-primary w-100")),
+                                                                                                                                                                                                                                .withType("submit")
+                                                                                                                                                                                                                                .withClass("btn btn-primary w-100")),
+
+                                                                                                                                                                                // Cancel
+                                                                                                                                                                                // button
                                                                                                                                                                                 a("Cancel")
-                                                                                                                                                                                                .withHref(
-                                                                                                                                                                                                                "/transactions")
-                                                                                                                                                                                                .withClass(
-                                                                                                                                                                                                                "btn btn-outline-secondary w-100 mt-2")))))))
+                                                                                                                                                                                                .withHref("/account")
+                                                                                                                                                                                                .withClass("btn btn-outline-secondary w-100 mt-2")))))))
                                 .render();
         }
 
