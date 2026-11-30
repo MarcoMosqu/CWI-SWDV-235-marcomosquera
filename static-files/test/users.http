@@ -1,22 +1,22 @@
-GET http://localhost:7070/users
+GET http://localhost:7070/admin
 Cookie: javalin-cookie-store=eyJ1c2VyLWlkIjoxLCJ1c2VyLXJvbGUiOiJBRE1JTiJ9
 
 ###
 
-GET http://localhost:7070/users/1
+GET http://localhost:7070/admin/1
 Cookie: javalin-cookie-store=eyJ1c2VyLWlkIjoxLCJ1c2VyLXJvbGUiOiJBRE1JTiJ9
 
 ###
 
-POST http://localhost:7070/users?return=json
+POST http://localhost:7070/admin?return=json
 content-type: application/json
 Cookie: javalin-cookie-store=eyJ1c2VyLWlkIjoxLCJ1c2VyLXJvbGUiOiJBRE1JTiJ9
 
 {
-    "username": "test",
+    "username": "test1",
     "password": "password",
-    "email": "test@test.com",
-    "firstName": "Test",
+    "email": "test1@test.com",
+    "firstName": "Test1",
     "lastName": "Guy",
     "role": "CUSTOMER"
 }
