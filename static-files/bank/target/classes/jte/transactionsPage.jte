@@ -76,7 +76,12 @@
                             @endfor
 
                         </ul>
-
+                        <!-- Create a Transactions -->
+                         <div>
+                             <a href="/transactions/new" class="btn btn-outline-secondary w-100"">
+                                Create a Transaction
+                             </a>
+                        </div>
                         <!-- Go Back button -->
                         <div>
                              <a href="/account" class="btn btn-outline-secondary w-100"">
