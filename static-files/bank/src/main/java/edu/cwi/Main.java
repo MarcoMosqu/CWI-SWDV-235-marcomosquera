@@ -1,22 +1,39 @@
+
 package edu.cwi;
 
 import io.javalin.Javalin;
 import io.javalin.http.UnauthorizedResponse;
 import io.javalin.rendering.template.JavalinJte;
-import static io.javalin.apibuilder.ApiBuilder.*;
+import io.javalin.json.JavalinJackson;
+
+
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 
 import java.util.List;
 
+import static io.javalin.apibuilder.ApiBuilder.*;
+
 public class Main {
+
     public static void main(String[] args) {
 
         TransactionController controller = new TransactionController();
         UsersController usersController = new UsersController();
 
+       
+
+        // Create and configure Javalin
         var app = Javalin.create(config -> {
 
+            // JSON configuration
+            config.jsonMapper(
+                    new JavalinJackson().updateMapper(mapper -> {
+                        mapper.registerModule(new JavaTimeModule());
+                    }));
+            // Template configuration
             config.fileRenderer(new JavalinJte());
 
+            // Static files
             config.staticFiles.add("/public");
 
             // Route security
@@ -47,25 +64,25 @@ public class Main {
                 }
             });
 
+            // Application routes
             config.routes.apiBuilder(() -> {
 
                 // Authentication
                 post("/account", AuthController::authenticate);
                 get("/logout", AuthController::logout);
 
-                // Account
+                // Customer account
                 path("/account", List.of(AppRole.CUSTOMER), () -> {
                     get(AccountController::renderAccount);
-                    get("/{accountId}/transactions", AccountController::renderTransactions);
-                    
+                    get("/{accountId}/transactions",
+                            AccountController::renderTransactions);
                 });
 
-                // User
+                // Administration
                 path("/admin", List.of(AppRole.ADMIN), () -> {
                     get(UsersController::renderUsers);
                     get("/users/new", UsersController::showCreateForm);
                     crud("/{id}", usersController);
-                    
                 });
 
                 // Transactions
@@ -84,7 +101,8 @@ public class Main {
                         String description = controller.getTransaction(resourceId);
 
                         if (description != null) {
-                            String view = controller.renderUpdateForm(resourceId, description);
+                            String view = controller.renderUpdateForm(
+                                    resourceId, description);
                             ctx.html(view);
                         } else {
                             ctx.status(404).result("Transaction not found");
@@ -92,22 +110,22 @@ public class Main {
                     });
 
                     // Create transaction
-                    post("", ctx -> {
-                        controller.create(ctx);
-                    });
+                    post("", controller::create);
 
                     // Update transaction
                     post("/{resourceId}", ctx -> {
-                        controller.update(ctx, ctx.pathParam("resourceId"));
+                        controller.update(
+                                ctx, ctx.pathParam("resourceId"));
                     });
 
                     // Delete transaction
                     post("/{resourceId}/delete", ctx -> {
-                        controller.delete(ctx, ctx.pathParam("resourceId"));
+                        controller.delete(
+                                ctx, ctx.pathParam("resourceId"));
                     });
 
                     // CRUD routes
-                    crud("{resourceId}", controller);
+                    crud("/{resourceId}", controller);
                 });
             });
 

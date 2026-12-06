@@ -3,6 +3,13 @@ package edu.cwi;
 import io.javalin.apibuilder.CrudHandler;
 import io.javalin.http.Context;
 import java.util.concurrent.ConcurrentHashMap;
+
+import org.apache.ibatis.session.SqlSession;
+
+import edu.cwi.data.MyBatisConfig;
+import edu.cwi.data.TransactionMapper;
+import edu.cwi.data.Transaction;
+
 import java.util.Map;
 import static j2html.TagCreator.*;
 
@@ -15,7 +22,8 @@ public class TransactionController implements CrudHandler {
                 this.transactions.put("1", "Transaction 1");
                 this.transactions.put("2", "Transaction 2");
                 // Initialize the UserAccount object
-                this.account = new UserAccount("94f6901f-cd0f-4c90-81dc-3601a071c077", "Alice Jones", AppRole.CUSTOMER, 750.00, Map.of("1", "Deposited $750.00"));
+                this.account = new UserAccount("94f6901f-cd0f-4c90-81dc-3601a071c077", "Alice Jones", AppRole.CUSTOMER,
+                                750.00, Map.of("1", "Deposited $750.00"));
         }
 
         @Override
@@ -33,15 +41,36 @@ public class TransactionController implements CrudHandler {
         @Override
         public void getOne(Context ctx, String resourceId) {
 
-                String sourceId = ctx.pathParam("resourceId");
-                String user = transactions.get(resourceId);
+                long id = Long.parseLong(resourceId);
 
-                if (user != null) {
-                        // Use ctx to render transaction html
-                        ctx.html(this.renderTransaction(sourceId, user));
-                } else {
-                        ctx.status(404).result("Transaction not found");
+                try (SqlSession session = MyBatisConfig.getSqlSessionFactory().openSession()) {
+
+                        TransactionMapper transactionMapper = session.getMapper(TransactionMapper.class);
+
+                        // Retrieve transaction from database
+                        Transaction transaction = transactionMapper.getById(id);
+
+                        if (transaction == null) {
+                                ctx.status(404).result("Transaction not found");
+                                return;
+                        }
+
+                        // Check which response format the client wants
+                        String accept = ctx.header("Accept");
+
+                        if (accept != null && accept.contains("application/json")) {
+                                ctx.json(transaction);
+                        } else {
+                                ctx.html(this.renderTransaction(
+                                                String.valueOf(transaction.getTransactionId()),
+                                                transaction.getDescription()));
+                        }
                 }
+
+                ctx.status(400).result("Invalid transaction ID");
+
+                ctx.status(500).result("Unable to retrieve transaction");
+
         }
 
         @Override
