@@ -41,36 +41,41 @@ public class TransactionController implements CrudHandler {
         @Override
         public void getOne(Context ctx, String resourceId) {
 
-                long id = Long.parseLong(resourceId);
+                try {
+                        // Convert the transaction ID
+                        long id = Long.parseLong(resourceId);
 
-                try (SqlSession session = MyBatisConfig.getSqlSessionFactory().openSession()) {
+                        try (SqlSession session = MyBatisConfig.getSqlSessionFactory().openSession()) {
 
-                        TransactionMapper transactionMapper = session.getMapper(TransactionMapper.class);
+                                TransactionMapper transactionMapper = session.getMapper(TransactionMapper.class);
 
-                        // Retrieve transaction from database
-                        Transaction transaction = transactionMapper.getById(id);
+                                // Retrieve transaction from database
+                                Transaction transaction = transactionMapper.getById(id);
 
-                        if (transaction == null) {
-                                ctx.status(404).result("Transaction not found");
-                                return;
+                                if (transaction == null) {
+                                        ctx.status(404).result("Transaction not found");
+                                        return;
+                                }
+
+                                // Check which response format the client wants
+                                String accept = ctx.header("Accept");
+
+                                if (accept != null && accept.contains("application/json")) {
+                                        ctx.json(transaction);
+                                } else {
+                                        ctx.html(this.renderTransaction(
+                                                        String.valueOf(transaction.getTransactionId()),
+                                                        transaction.getDescription()));
+                                }
                         }
 
-                        // Check which response format the client wants
-                        String accept = ctx.header("Accept");
+                } catch (NumberFormatException e) {
+                        ctx.status(400).result("Invalid transaction ID");
 
-                        if (accept != null && accept.contains("application/json")) {
-                                ctx.json(transaction);
-                        } else {
-                                ctx.html(this.renderTransaction(
-                                                String.valueOf(transaction.getTransactionId()),
-                                                transaction.getDescription()));
-                        }
+                } catch (Exception e) {
+                        e.printStackTrace();
+                        ctx.status(500).result("Unable to retrieve transaction");
                 }
-
-                ctx.status(400).result("Invalid transaction ID");
-
-                ctx.status(500).result("Unable to retrieve transaction");
-
         }
 
         @Override
